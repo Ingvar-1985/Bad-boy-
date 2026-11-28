@@ -1,0 +1,42 @@
+name: Build Bad Boy VST3
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BUILD_TYPE: Release
+
+jobs:
+  build-windows-vst3:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Configure CMake
+        run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }}
+
+      - name: Build VST3 and Standalone
+        run: cmake --build build --config ${{ env.BUILD_TYPE }} --parallel 2
+
+      - name: Verify VST3 bundle exists
+        shell: pwsh
+        run: |
+          $plugin = Get-ChildItem -Path build -Filter "*.vst3" -Directory -Recurse | Select-Object -First 1
+          if (-not $plugin) { throw "VST3 bundle was not produced by CMake." }
+          Write-Host "Found VST3 bundle: $($plugin.FullName)"
+
+      - name: Upload VST3 build
+        uses: actions/upload-artifact@v4
+        with:
+          name: BadBoy-Windows-VST3
+          path: build/**/VST3/*.vst3
+          if-no-files-found: error
+          compression-level: 9
