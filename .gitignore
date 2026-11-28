@@ -1,0 +1,7 @@
+/build/
+/JUCE/
+/cmake-build-*/
+*.user
+*.suo
+*.VC.db
+*.VC.VC.opendb
